@@ -1,0 +1,49 @@
+# venv
+.venv/
+env/
+venv/
+
+# Python cache and build
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.build/
+dist/
+*.egg-info/
+
+# VS Code / editor junk
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Playwright
+playwright-report/
+test-results/
+playwright/.cache/
+
+# Logs
+logs/
+*.log
+
+# Large runtime data (crawler outputs)
+data/*
+!data/.gitkeep
+!data/raw/.gitkeep
+!data/decisions/.gitkeep
+!data/sqlite/.gitkeep
+
+# Optional: ignore all heavy artifacts under data
+data/raw/**/*.html
+data/raw/**/*.json
+data/decisions/**/*.json
+data/sqlite/*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Secrets / env (template is tracked)
+.env
+.env.local

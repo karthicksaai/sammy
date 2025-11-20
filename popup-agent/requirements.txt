@@ -1,0 +1,12 @@
+playwright
+orjson
+pydantic
+langdetect
+python-dotenv
+tqdm
+sqlite-utils
+tenacity
+typing-extensions
+pytest
+ruff
+mypy
