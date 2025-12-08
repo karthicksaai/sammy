@@ -1,6 +1,4 @@
-https://www.vimeo.com
-https://www.gravatar.com
-https://www.soundcloud.com
-https://www.googleusercontent.com
-https://www.europa.eu
-https://www.vk.com
+﻿https://www.youtube.com
+https://www.github.com
+https://www.youtube.com
+

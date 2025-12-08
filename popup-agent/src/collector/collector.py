@@ -84,6 +84,61 @@ def hostname(url: str) -> str:
 def sanitize_filename(s: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", s)
 
+# ---------- Page interaction helpers ----------
+
+async def basic_interactions(page) -> None:
+    """
+    Perform simple user-like interactions to trigger popups:
+    - wait for content
+    - scroll down and up
+    - optionally click common buttons (e.g. Accept)
+    """
+    try:
+        # wait for initial content to settle
+        await page.wait_for_timeout(3000)  # 3 seconds
+
+        # scroll down
+        await page.mouse.wheel(0, 2000)
+        await page.wait_for_timeout(1000)
+
+        # scroll up
+        await page.mouse.wheel(0, -2000)
+        await page.wait_for_timeout(1000)
+
+        # OPTIONAL: click a generic "Accept" button if present
+        try:
+            btn = await page.query_selector("button:has-text('Accept')")
+            if btn:
+                await btn.click()
+                await page.wait_for_timeout(1000)
+        except Exception:
+            # ignore if selector not found or click fails
+            pass
+
+    except Exception:
+        # never let interaction errors kill the crawl
+        return
+
+def basic_interactions_sync(page) -> None:
+    """
+    Synchronous variant of basic_interactions for sync_playwright usage.
+    Best-effort, non-fatal.
+    """
+    try:
+        page.wait_for_timeout(3000)  # 3s
+        page.mouse.wheel(0, 2000)
+        page.wait_for_timeout(1000)
+        page.mouse.wheel(0, -2000)
+        page.wait_for_timeout(1000)
+        try:
+            btn = page.query_selector("button:has-text('Accept')")
+            if btn:
+                btn.click()
+                page.wait_for_timeout(1000)
+        except Exception:
+            pass
+    except Exception:
+        return
 
 # ---------- JS for candidate extraction (no f-string interpolation) ----------
 EVALUATE_CANDIDATES_JS = """
@@ -541,6 +596,12 @@ def collect_one_page(task: Tuple[str, str, str, int, str]) -> Dict[str, Any]:
         except Exception:
             pass
 
+        # perform basic user-like interactions to trigger popups (sync)
+        try:
+            basic_interactions_sync(page)
+        except Exception:
+            pass
+
         # evaluate candidates in page
         ev = page.evaluate(EVALUATE_CANDIDATES_JS)
         vw, vh = int(ev.get("vw", DESKTOP_VIEWPORT["width"])), int(ev.get("vh", DESKTOP_VIEWPORT["height"]))
@@ -634,8 +695,8 @@ def collect_one_page(task: Tuple[str, str, str, int, str]) -> Dict[str, Any]:
                 json.dumps(top_labels, ensure_ascii=False),
                 record["metadata"]["elapsed_sec"],
             ))
-            conn.commit()
-            conn.close()
+            conn.commit();
+            conn.close();
         except Exception as e:
             # best-effort: if DB insertion fails, write a small .manifest.log
             try:
