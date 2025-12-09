@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from src.utils.io import read_json, write_json
+from src.utils.lang import detect_language
 from src.collector.heuristics import heuristic_label
 from src.automation.filters import ignore_candidate
 
@@ -39,7 +40,12 @@ def main():
             if ignore_candidate(cand):
                 continue
 
-            # 2) prefer JS heuristic label/score if present in candidate
+            # 2) detect language of candidate text (for analysis/debug)
+            text = cand.get("text") or cand.get("inner_text") or ""
+            lang = detect_language(text)
+            cand["lang"] = lang  # stored in decisions JSON for later inspection
+
+            # 3) prefer JS heuristic label/score if present in candidate
             js_label = cand.get("heuristic_label")
             js_score = cand.get("heuristic_score")
 
@@ -52,14 +58,12 @@ def main():
                 label = result["label"]
                 score = result["score"]
 
-            # 3) map labels to final popup decision
-            # strong JS labels from collector
+            # 4) map labels to final popup decision
             if label in ("cookie_consent", "paywall", "interstitial_overlay"):
                 final_label = "popup"
             elif label in ("not_popup", "background"):
                 final_label = "not_popup"
             else:
-                # heuristic thresholding
                 if score >= args.min_score:
                     final_label = "popup"
                 elif score >= 0.4:
@@ -67,12 +71,12 @@ def main():
                 else:
                     final_label = "not_popup"
 
-            # 4) (optional) future hook for LLM on "maybe"
+            # 5) (optional) future hook for LLM on "maybe"
             if args.use_llm and final_label == "maybe":
                 # TODO: call router/llm_agent here later
                 pass
 
-            # 5) keep only things we actually want to hide
+            # 6) keep only things we actually want to hide
             if final_label != "not_popup":
                 decisions.append(
                     {
@@ -80,6 +84,7 @@ def main():
                         "action": "hide_css",
                         "confidence": score,
                         "label": final_label,
+                        "lang": lang,
                     }
                 )
 
